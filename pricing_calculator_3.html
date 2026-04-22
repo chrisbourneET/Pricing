@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product pricing calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5f5f2;
+      color: #1a1a18;
+      min-height: 100vh;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 1.5rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      align-items: start;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 16px;
+      border: 0.5px solid rgba(0,0,0,0.12);
+      padding: 2rem;
+      width: 100%;
+    }
+
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    h1 {
+      font-size: 17px;
+      font-weight: 500;
+      color: #1a1a18;
+      margin-bottom: 1.75rem;
+    }
+
+    h2 {
+      font-size: 17px;
+      font-weight: 500;
+      color: #1a1a18;
+      margin-bottom: 1.75rem;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #888780;
+      margin-bottom: 0.75rem;
+    }
+
+    .divider {
+      height: 0.5px;
+      background: rgba(0,0,0,0.1);
+      margin: 1.5rem 0;
+    }
+
+    /* ── Top calculator ── */
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 1rem;
+    }
+
+    .input-label {
+      font-size: 13px;
+      color: #5f5e5a;
+      width: 130px;
+      flex-shrink: 0;
+    }
+
+    input[type="number"] {
+      padding: 6px 10px;
+      border: 0.5px solid rgba(0,0,0,0.18);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      color: #1a1a18;
+      background: #fff;
+      outline: none;
+    }
+
+    input[type="number"]:focus {
+      border-color: #534AB7;
+      box-shadow: 0 0 0 3px rgba(83,74,183,0.12);
+    }
+
+    .sale-input { width: 90px; text-align: right; }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: #534AB7;
+      cursor: pointer;
+    }
+
+    .range-val {
+      font-size: 14px;
+      font-weight: 500;
+      min-width: 52px;
+      text-align: right;
+      color: #1a1a18;
+    }
+
+    .fixed-pill {
+      font-size: 12px;
+      color: #5f5e5a;
+      background: #f1efe8;
+      border: 0.5px solid rgba(0,0,0,0.1);
+      border-radius: 8px;
+      padding: 4px 10px;
+    }
+
+    .fixed-note { flex: 1; font-size: 13px; color: #888780; }
+
+    .result-card {
+      background: #f5f5f2;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .result-step { font-size: 12px; color: #5f5e5a; margin-bottom: 3px; }
+    .result-num { font-size: 22px; font-weight: 500; color: #1a1a18; }
+    .result-formula { font-size: 12px; color: #888780; margin-top: 2px; }
+
+    .bar-col { width: 110px; flex-shrink: 0; }
+    .bar-pct { font-size: 11px; color: #888780; text-align: right; margin-bottom: 4px; }
+    .bar-wrap { height: 6px; background: rgba(0,0,0,0.08); border-radius: 3px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 3px; transition: width 0.2s; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      background: #f5f5f2;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .metric-label { font-size: 12px; color: #5f5e5a; margin-bottom: 4px; }
+    .metric-val { font-size: 18px; font-weight: 500; color: #1a1a18; }
+
+    /* ── Autocomplete ── */
+    .ac-wrap { position: relative; width: 100%; }
+    .ac-input {
+      width: 100%;
+      padding: 5px 8px;
+      border: 0.5px solid rgba(0,0,0,0.14);
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: inherit;
+      color: #1a1a18;
+      background: #fff;
+      outline: none;
+    }
+    .ac-input:focus { border-color: #534AB7; box-shadow: 0 0 0 2px rgba(83,74,183,0.1); }
+    .ac-input.selected { background: #EEEDFE; border-color: #AFA9EC; color: #3C3489; font-weight: 500; }
+    .ac-dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0; right: 0;
+      background: #fff;
+      border: 0.5px solid rgba(0,0,0,0.14);
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+      z-index: 100;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .ac-option {
+      padding: 8px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      color: #1a1a18;
+      border-bottom: 0.5px solid rgba(0,0,0,0.05);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .ac-option:last-child { border-bottom: none; }
+    .ac-option:hover, .ac-option.active { background: #EEEDFE; }
+    .ac-option-name { flex: 1; }
+    .ac-option-meta { font-size: 11px; color: #888780; white-space: nowrap; }
+    .ac-empty { padding: 10px 12px; font-size: 13px; color: #888780; font-style: italic; }
+    .locked-field {
+      font-size: 13px;
+      color: #5f5e5a;
+      background: #f5f5f2;
+      border: 0.5px solid rgba(0,0,0,0.08);
+      border-radius: 6px;
+      padding: 5px 8px;
+      text-align: right;
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .locked-field.empty { color: #b4b2a9; }
+
+    /* ── Bottom calculator ── */
+
+    .recipe-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-bottom: 0.75rem;
+    }
+
+    .recipe-table th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #888780;
+      padding: 0 8px 8px 0;
+      border-bottom: 0.5px solid rgba(0,0,0,0.1);
+    }
+
+    .recipe-table th:last-child { text-align: right; padding-right: 0; }
+
+    .recipe-table td {
+      padding: 8px 8px 8px 0;
+      border-bottom: 0.5px solid rgba(0,0,0,0.06);
+      vertical-align: middle;
+      color: #1a1a18;
+    }
+
+    .recipe-table td:last-child { text-align: right; padding-right: 0; }
+
+    .recipe-table tbody tr:last-child td { border-bottom: none; }
+
+    .recipe-table input[type="text"],
+    .recipe-table input[type="number"] {
+      width: 100%;
+      padding: 5px 8px;
+      border: 0.5px solid rgba(0,0,0,0.14);
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: inherit;
+      color: #1a1a18;
+      background: #fff;
+      outline: none;
+    }
+
+    .recipe-table input[type="number"] { text-align: right; }
+
+    .recipe-table input:focus {
+      border-color: #534AB7;
+      box-shadow: 0 0 0 2px rgba(83,74,183,0.1);
+    }
+
+    .unit-select {
+      padding: 5px 6px;
+      border: 0.5px solid rgba(0,0,0,0.14);
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: inherit;
+      color: #5f5e5a;
+      background: #fff;
+      outline: none;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .unit-select:focus {
+      border-color: #534AB7;
+    }
+
+    .row-cost {
+      font-size: 13px;
+      font-weight: 500;
+      color: #1a1a18;
+      white-space: nowrap;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #b4b2a9;
+      font-size: 16px;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 4px;
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .delete-btn:hover { color: #E24B4A; background: #FCEBEB; }
+
+    .add-row-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: none;
+      border: 0.5px solid rgba(0,0,0,0.14);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-family: inherit;
+      color: #5f5e5a;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .add-row-btn:hover { background: #f5f5f2; border-color: rgba(0,0,0,0.22); }
+
+    .totals-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0 0;
+      border-top: 0.5px solid rgba(0,0,0,0.1);
+      margin-top: 4px;
+    }
+
+    .totals-label { font-size: 13px; color: #5f5e5a; }
+    .totals-val { font-size: 18px; font-weight: 500; color: #1a1a18; }
+
+    /* Pass/fail banner */
+    .pf-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      transition: background 0.2s;
+    }
+
+    .pf-banner.pass { background: #EAF3DE; }
+    .pf-banner.fail { background: #FCEBEB; }
+    .pf-banner.neutral { background: #f5f5f2; }
+
+    .pf-label { font-size: 12px; margin-bottom: 3px; }
+    .pf-banner.pass .pf-label { color: #3B6D11; }
+    .pf-banner.fail .pf-label { color: #A32D2D; }
+    .pf-banner.neutral .pf-label { color: #5f5e5a; }
+
+    .pf-status { font-size: 18px; font-weight: 500; }
+    .pf-banner.pass .pf-status { color: #27500A; }
+    .pf-banner.fail .pf-status { color: #791F1F; }
+    .pf-banner.neutral .pf-status { color: #1a1a18; }
+
+    .pf-badge {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+
+    .pf-banner.pass .pf-badge { background: #C0DD97; color: #27500A; }
+    .pf-banner.fail .pf-badge { background: #F7C1C1; color: #791F1F; }
+    .pf-banner.neutral .pf-badge { background: #D3D1C7; color: #444441; }
+
+    .bottom-totals {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap: 10px;
+      margin-top: 1rem;
+    }
+
+    .btotal {
+      background: #f5f5f2;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .btotal-label { font-size: 11px; color: #5f5e5a; margin-bottom: 4px; }
+    .btotal-val { font-size: 16px; font-weight: 500; color: #1a1a18; }
+
+    .pkg-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 1rem;
+    }
+
+    .pkg-label { font-size: 13px; color: #5f5e5a; flex: 1; }
+
+    .col-name  { width: 26%; }
+    .col-qty   { width: 13%; }
+    .col-unit  { width: 13%; }
+    .col-cpu   { width: 14%; }
+    .col-labor { width: 14%; }
+    .col-cost  { width: 12%; }
+    .col-del   { width: 8%; text-align: right; }
+
+    @media (max-width: 520px) {
+      .bar-col { display: none; }
+      .metrics { grid-template-columns: 1fr 1fr; }
+      .bottom-totals { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+
+<!-- ═══════════════════════════════════════
+     CARD 1 — PRICING CASCADE
+════════════════════════════════════════ -->
+<div class="card">
+  <h1>Pricing cascade</h1>
+
+  <p class="section-label">Inputs</p>
+
+  <div class="input-row">
+    <span class="input-label">Sale price</span>
+    <span style="font-size:13px;color:#5f5e5a;">$</span>
+    <input type="number" id="sale-price" class="sale-input" value="10.00" min="0.01" step="0.01" oninput="calcCascade()">
+  </div>
+
+  <div class="input-row">
+    <span class="input-label">Gross margin</span>
+    <input type="range" id="gm-slider" min="1" max="99" step="1" value="62" oninput="calcCascade()">
+    <span class="range-val" id="gm-out">62%</span>
+  </div>
+
+  <div class="input-row">
+    <span class="input-label">Ingredient ratio</span>
+    <span class="fixed-note">Fixed policy</span>
+    <span class="fixed-pill">55% of transfer</span>
+  </div>
+
+  <div class="divider"></div>
+  <p class="section-label">Cascade</p>
+
+  <div class="result-card">
+    <div>
+      <div class="result-step">Sale price</div>
+      <div class="result-num" id="r-sale">$10.00</div>
+      <div class="result-formula">Target retail / channel price</div>
+    </div>
+    <div class="bar-col">
+      <div class="bar-pct">100%</div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:100%;background:#534AB7;"></div></div>
+    </div>
+  </div>
+
+  <div class="result-card">
+    <div>
+      <div class="result-step">Transfer price</div>
+      <div class="result-num" id="r-transfer">$3.80</div>
+      <div class="result-formula" id="f-transfer">Sale × (1 − 62%) = Sale × 38%</div>
+    </div>
+    <div class="bar-col">
+      <div class="bar-pct" id="pct-transfer">38%</div>
+      <div class="bar-wrap"><div class="bar-fill" id="b-transfer" style="width:38%;background:#0F6E56;"></div></div>
+    </div>
+  </div>
+
+  <div class="result-card">
+    <div>
+      <div class="result-step">Ingredient cost target</div>
+      <div class="result-num" id="r-ing-target">$2.09</div>
+      <div class="result-formula" id="f-ing">Transfer × 55%</div>
+    </div>
+    <div class="bar-col">
+      <div class="bar-pct" id="pct-ing">20.9%</div>
+      <div class="bar-wrap"><div class="bar-fill" id="b-ing" style="width:20.9%;background:#854F0B;"></div></div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+  <p class="section-label">Margin check</p>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="metric-label">Gross margin</div>
+      <div class="metric-val" id="m-gm">62.0%</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Ingredients / sale</div>
+      <div class="metric-val" id="m-ing-sale">20.9%</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Headroom</div>
+      <div class="metric-val" id="m-headroom">$1.71</div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════
+     CARD 2 — RECIPE BUILDER
+════════════════════════════════════════ -->
+<div class="card">
+  <h2>Recipe builder</h2>
+
+  <!-- Pass/fail banner -->
+  <div class="pf-banner neutral" id="pf-banner">
+    <div>
+      <div class="pf-label" id="pf-label">Ingredient cost vs target</div>
+      <div class="pf-status" id="pf-status">—</div>
+    </div>
+    <span class="pf-badge" id="pf-badge">No target set</span>
+  </div>
+
+  <div class="divider"></div>
+  <p class="section-label">Ingredients &amp; labor</p>
+
+  <table class="recipe-table" id="recipe-table">
+    <thead>
+      <tr>
+        <th class="col-name">Ingredient</th>
+        <th class="col-qty">Qty</th>
+        <th class="col-unit">Unit</th>
+        <th class="col-cpu">$/unit</th>
+        <th class="col-labor">Labor $</th>
+        <th class="col-cost">Cost</th>
+        <th class="col-del"></th>
+      </tr>
+    </thead>
+    <tbody id="recipe-body">
+    </tbody>
+  </table>
+
+  <button class="add-row-btn" onclick="addRow()">
+    <span style="font-size:16px;line-height:1;">+</span> Add ingredient
+  </button>
+
+  <div class="divider"></div>
+  <p class="section-label">Packaging</p>
+
+  <div class="pkg-row">
+    <span class="pkg-label">Packaging cost per unit</span>
+    <span style="font-size:13px;color:#5f5e5a;">$</span>
+    <input type="number" id="pkg-cost" value="0.30" min="0" step="0.01"
+      style="width:80px;text-align:right;" oninput="calcRecipe()">
+  </div>
+
+  <div class="divider"></div>
+  <p class="section-label">Totals</p>
+
+  <div class="bottom-totals">
+    <div class="btotal">
+      <div class="btotal-label">Ingredients</div>
+      <div class="btotal-val" id="tot-ing">$0.00</div>
+    </div>
+    <div class="btotal">
+      <div class="btotal-label">Labor</div>
+      <div class="btotal-val" id="tot-labor">$0.00</div>
+    </div>
+    <div class="btotal">
+      <div class="btotal-label">Packaging</div>
+      <div class="btotal-val" id="tot-pkg">$0.30</div>
+    </div>
+    <div class="btotal" style="background:#1a1a18;">
+      <div class="btotal-label" style="color:#888780;">Total COGS</div>
+      <div class="btotal-val" style="color:#fff;" id="tot-cogs">$0.30</div>
+    </div>
+  </div>
+</div><!-- end .layout -->
+
+<script>
+  /* ── Cascade calculator ── */
+  function fmt(n) { return '$' + n.toFixed(2); }
+
+  function calcCascade() {
+    const sale = parseFloat(document.getElementById('sale-price').value) || 0;
+    const gm = parseInt(document.getElementById('gm-slider').value);
+    const ING_RATIO = 0.55;
+
+    document.getElementById('gm-out').textContent = gm + '%';
+
+    const cogs = 1 - gm / 100;
+    const transfer = sale * cogs;
+    const ingTarget = transfer * ING_RATIO;
+    const headroom = transfer - ingTarget;
+    const ingOfSale = sale > 0 ? (ingTarget / sale * 100) : 0;
+    const transferPct = cogs * 100;
+
+    document.getElementById('r-sale').textContent = fmt(sale);
+    document.getElementById('r-transfer').textContent = fmt(transfer);
+    document.getElementById('r-ing-target').textContent = fmt(ingTarget);
+    document.getElementById('f-transfer').textContent =
+      'Sale × (1 − ' + gm + '%) = Sale × ' + transferPct.toFixed(0) + '%';
+    document.getElementById('pct-transfer').textContent = transferPct.toFixed(0) + '%';
+    document.getElementById('pct-ing').textContent = ingOfSale.toFixed(1) + '%';
+    document.getElementById('b-transfer').style.width = transferPct.toFixed(1) + '%';
+    document.getElementById('b-ing').style.width = Math.min(ingOfSale, 100).toFixed(1) + '%';
+    document.getElementById('m-gm').textContent = gm.toFixed(1) + '%';
+    document.getElementById('m-ing-sale').textContent = ingOfSale.toFixed(1) + '%';
+    document.getElementById('m-headroom').textContent = fmt(headroom);
+
+    calcRecipe();
+  }
+
+  /* ── Ingredient database (replace with API fetch in production) ── */
+  const INGREDIENT_DB = [
+    { name: 'All-purpose flour',   unit: 'g',    costPerUnit: 0.0015, laborCost: 0.02 },
+    { name: 'Granulated sugar',    unit: 'g',    costPerUnit: 0.0020, laborCost: 0.01 },
+    { name: 'Brown sugar',         unit: 'g',    costPerUnit: 0.0025, laborCost: 0.01 },
+    { name: 'Butter (unsalted)',   unit: 'g',    costPerUnit: 0.0080, laborCost: 0.03 },
+    { name: 'Whole milk',          unit: 'ml',   costPerUnit: 0.0012, laborCost: 0.01 },
+    { name: 'Heavy cream',         unit: 'ml',   costPerUnit: 0.0035, laborCost: 0.01 },
+    { name: 'Eggs (large)',        unit: 'each', costPerUnit: 0.2500, laborCost: 0.05 },
+    { name: 'Vanilla extract',     unit: 'ml',   costPerUnit: 0.0450, laborCost: 0.01 },
+    { name: 'Cocoa powder',        unit: 'g',    costPerUnit: 0.0120, laborCost: 0.02 },
+    { name: 'Baking powder',       unit: 'g',    costPerUnit: 0.0080, laborCost: 0.01 },
+    { name: 'Baking soda',         unit: 'g',    costPerUnit: 0.0040, laborCost: 0.01 },
+    { name: 'Salt (fine)',         unit: 'g',    costPerUnit: 0.0010, laborCost: 0.00 },
+    { name: 'Olive oil',           unit: 'ml',   costPerUnit: 0.0090, laborCost: 0.01 },
+    { name: 'Honey',               unit: 'g',    costPerUnit: 0.0110, laborCost: 0.01 },
+    { name: 'Rolled oats',         unit: 'g',    costPerUnit: 0.0018, laborCost: 0.01 },
+    { name: 'Almond flour',        unit: 'g',    costPerUnit: 0.0160, laborCost: 0.02 },
+    { name: 'Dark chocolate chips',unit: 'g',    costPerUnit: 0.0140, laborCost: 0.01 },
+    { name: 'Cream cheese',        unit: 'g',    costPerUnit: 0.0095, laborCost: 0.02 },
+    { name: 'Lemon juice',         unit: 'ml',   costPerUnit: 0.0060, laborCost: 0.01 },
+    { name: 'Cornstarch',          unit: 'g',    costPerUnit: 0.0030, laborCost: 0.01 },
+  ];
+
+  /* ── Recipe builder ── */
+  let rowId = 0;
+
+  function addRow() {
+    const id = rowId++;
+    const tbody = document.getElementById('recipe-body');
+    const tr = document.createElement('tr');
+    tr.id = 'row-' + id;
+    tr.innerHTML = `
+      <td class="col-name">
+        <div class="ac-wrap">
+          <input class="ac-input" id="ac-input-${id}" type="text"
+            placeholder="Search ingredient…"
+            autocomplete="off"
+            oninput="acSearch(${id}, this.value)"
+            onkeydown="acKeydown(event, ${id})"
+            onfocus="acSearch(${id}, this.value)"
+            onblur="acBlur(${id})">
+          <div class="ac-dropdown" id="ac-drop-${id}" style="display:none;"></div>
+        </div>
+      </td>
+      <td class="col-qty">
+        <input type="number" id="qty-${id}" min="0" step="any" placeholder="0"
+          oninput="calcRecipe()">
+      </td>
+      <td class="col-unit">
+        <div class="locked-field empty" id="unit-${id}">—</div>
+      </td>
+      <td class="col-cpu">
+        <div class="locked-field empty" id="cpu-${id}">—</div>
+      </td>
+      <td class="col-labor">
+        <input type="number" id="labor-${id}" min="0" step="any" placeholder="0.00"
+          oninput="calcRecipe()">
+      </td>
+      <td class="col-cost row-cost" id="cost-${id}">—</td>
+      <td class="col-del">
+        <button class="delete-btn" onclick="deleteRow(${id})" title="Remove">×</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+    document.getElementById('ac-input-' + id).focus();
+  }
+
+  /* ── Autocomplete logic ── */
+  const acState = {};
+
+  function acSearch(id, query) {
+    const drop = document.getElementById('ac-drop-' + id);
+    const inp = document.getElementById('ac-input-' + id);
+    if (inp.dataset.locked === '1') return;
+    const q = query.trim().toLowerCase();
+    const results = q.length === 0
+      ? INGREDIENT_DB
+      : INGREDIENT_DB.filter(i => i.name.toLowerCase().includes(q));
+    if (!acState[id]) acState[id] = { cursor: -1 };
+    acState[id].cursor = -1;
+    if (results.length === 0) {
+      drop.innerHTML = '<div class="ac-empty">No ingredients match</div>';
+    } else {
+      drop.innerHTML = results.map((ing, idx) =>
+        `<div class="ac-option" data-idx="${idx}" data-name="${ing.name}"
+          onmousedown="acSelect(${id}, '${ing.name.replace(/'/g,"\\'")}')">
+          <span class="ac-option-name">${highlight(ing.name, q)}</span>
+          <span class="ac-option-meta">${ing.unit} · $${ing.costPerUnit.toFixed(4)}/unit</span>
+        </div>`
+      ).join('');
+    }
+    drop.style.display = 'block';
+  }
+
+  function highlight(name, q) {
+    if (!q) return name;
+    const i = name.toLowerCase().indexOf(q);
+    if (i === -1) return name;
+    return name.slice(0,i) + '<strong>' + name.slice(i, i+q.length) + '</strong>' + name.slice(i+q.length);
+  }
+
+  function acSelect(id, name) {
+    const ing = INGREDIENT_DB.find(i => i.name === name);
+    if (!ing) return;
+    const inp = document.getElementById('ac-input-' + id);
+    inp.value = ing.name;
+    inp.dataset.locked = '1';
+    inp.classList.add('selected');
+    document.getElementById('unit-' + id).textContent = ing.unit;
+    document.getElementById('unit-' + id).classList.remove('empty');
+    document.getElementById('cpu-' + id).textContent = '$' + ing.costPerUnit.toFixed(4);
+    document.getElementById('cpu-' + id).classList.remove('empty');
+    const laborInput = document.getElementById('labor-' + id);
+    if (!laborInput.value) laborInput.value = ing.laborCost.toFixed(2);
+    document.getElementById('ac-drop-' + id).style.display = 'none';
+    inp.dataset.cpu = ing.costPerUnit;
+    calcRecipe();
+  }
+
+  function acBlur(id) {
+    setTimeout(() => {
+      const drop = document.getElementById('ac-drop-' + id);
+      if (drop) drop.style.display = 'none';
+      const inp = document.getElementById('ac-input-' + id);
+      if (inp && inp.dataset.locked !== '1') {
+        inp.value = '';
+      }
+    }, 150);
+  }
+
+  function acKeydown(e, id) {
+    const drop = document.getElementById('ac-drop-' + id);
+    const opts = drop.querySelectorAll('.ac-option');
+    if (!acState[id]) acState[id] = { cursor: -1 };
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      acState[id].cursor = Math.min(acState[id].cursor + 1, opts.length - 1);
+      opts.forEach((o,i) => o.classList.toggle('active', i === acState[id].cursor));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      acState[id].cursor = Math.max(acState[id].cursor - 1, 0);
+      opts.forEach((o,i) => o.classList.toggle('active', i === acState[id].cursor));
+    } else if (e.key === 'Enter' && acState[id].cursor >= 0) {
+      e.preventDefault();
+      const active = opts[acState[id].cursor];
+      if (active) acSelect(id, active.dataset.name);
+    } else if (e.key === 'Escape') {
+      drop.style.display = 'none';
+    } else if (e.key === 'Backspace') {
+      const inp = document.getElementById('ac-input-' + id);
+      if (inp.dataset.locked === '1') {
+        inp.dataset.locked = '0';
+        inp.value = '';
+        inp.classList.remove('selected');
+        document.getElementById('unit-' + id).textContent = '—';
+        document.getElementById('unit-' + id).classList.add('empty');
+        document.getElementById('cpu-' + id).textContent = '—';
+        document.getElementById('cpu-' + id).classList.add('empty');
+        document.getElementById('cost-' + id).textContent = '—';
+        delete inp.dataset.cpu;
+        calcRecipe();
+      }
+    }
+  }
+
+  function deleteRow(id) {
+    const row = document.getElementById('row-' + id);
+    if (row) row.remove();
+    calcRecipe();
+  }
+
+  function calcRecipe() {
+    const rows = document.getElementById('recipe-body').querySelectorAll('tr');
+    let totalIng = 0;
+    let totalLabor = 0;
+
+    rows.forEach(tr => {
+      const id = tr.id.replace('row-', '');
+      const inp = document.getElementById('ac-input-' + id);
+      const cpu = parseFloat(inp ? inp.dataset.cpu : 0) || 0;
+      const qty = parseFloat((document.getElementById('qty-' + id) || {}).value) || 0;
+      const labor = parseFloat((document.getElementById('labor-' + id) || {}).value) || 0;
+      const rowCost = qty * cpu;
+      totalIng += rowCost;
+      totalLabor += labor;
+      const costCell = document.getElementById('cost-' + id);
+      if (costCell) costCell.textContent = inp && inp.dataset.locked === '1' ? fmt(rowCost) : '—';
+    });
+
+    const pkg = parseFloat(document.getElementById('pkg-cost').value) || 0;
+    const totalCogs = totalIng + totalLabor + pkg;
+
+    document.getElementById('tot-ing').textContent   = fmt(totalIng);
+    document.getElementById('tot-labor').textContent  = fmt(totalLabor);
+    document.getElementById('tot-pkg').textContent    = fmt(pkg);
+    document.getElementById('tot-cogs').textContent   = fmt(totalCogs);
+
+    const targetEl = document.getElementById('r-ing-target');
+    const target = targetEl ? parseFloat(targetEl.textContent.replace('$','')) : 0;
+    const banner = document.getElementById('pf-banner');
+    const pfLabel = document.getElementById('pf-label');
+    const pfStatus = document.getElementById('pf-status');
+    const pfBadge = document.getElementById('pf-badge');
+
+    if (target <= 0 || totalIng === 0) {
+      banner.className = 'pf-banner neutral';
+      pfLabel.textContent = 'Ingredient cost vs target';
+      pfStatus.textContent = '—';
+      pfBadge.textContent = 'No target set';
+    } else {
+      const diff = target - totalIng;
+      const over = totalIng > target;
+      banner.className = 'pf-banner ' + (over ? 'fail' : 'pass');
+      pfLabel.textContent = 'Ingredient cost vs target (' + fmt(target) + ')';
+      pfStatus.textContent = fmt(totalIng);
+      pfBadge.textContent = fmt(Math.abs(diff)) + (over ? ' over target' : ' under target');
+    }
+  }
+
+  /* ── Init ── */
+  calcCascade();
+  addRow();
+</script>
+</body>
+</html>
